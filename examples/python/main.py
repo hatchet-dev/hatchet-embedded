@@ -2,12 +2,13 @@ import os
 import threading
 import time
 
-from hatchet_sdk import Context, EmptyModel, Hatchet
+from hatchet_sdk import Context, Hatchet
+from pydantic import BaseModel
 
 hatchet = Hatchet.from_embedded()
 
 
-class GreetInput(EmptyModel):
+class GreetInput(BaseModel):
     name: str = "embed"
 
 
