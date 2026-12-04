@@ -1,0 +1,133 @@
+name: Bump Hatchet
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [go.mod]
+
+permissions: {}
+
+jobs:
+  bump:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: bump-hatchet
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # the sidecar for the engine version hatchet marks as its latest OSS
+      # release is the one the SDKs download, so when that marking moves to a
+      # version already released here the matching release is promoted
+      - name: Promote the OSS latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          oss=$(gh api 'repos/hatchet-dev/hatchet/releases?per_page=100' \
+            --jq '.[] | select(.draft or .prerelease | not) | .tag_name' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          want=$(gh release list --json tagName --jq '.[].tagName' \
+            | grep -E "^${oss}(-[0-9]+)?$" | sort -V | tail -1)
+          have=$(gh release view --json tagName --jq .tagName || true)
+          echo "hatchet OSS latest is $oss, ours is $have"
+          if [ -n "$want" ] && [ "$want" != "$have" ]; then
+            gh release edit "$want" --latest
+          fi
+
+      # a pull request in any state for this tag means it was already proposed,
+      # so a closed one is never reopened and commits pushed to an open one are
+      # never overwritten
+      - name: Resolve hatchet tag
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(git ls-remote --tags --refs https://github.com/hatchet-dev/hatchet 'v*' \
+            | awk -F/ '{print $NF}' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          echo "hatchet tag is $tag"
+          [ -n "$tag" ]
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag already released"
+            exit 0
+          fi
+          if [ "$(gh pr list --head "bump-hatchet/$tag" --state all \
+            --json isCrossRepository --jq 'map(select(.isCrossRepository | not)) | length')" != "0" ]; then
+            echo "$tag already has a pull request"
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - if: steps.latest.outputs.tag
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # tidy -e keeps going when the new version breaks the build, so the pull
+      # request still opens and CI shows what needs fixing
+      - if: steps.latest.outputs.tag
+        name: Bump
+        env:
+          TAG: ${{ steps.latest.outputs.tag }}
+        run: |
+          go get "github.com/hatchet-dev/hatchet@$TAG"
+          go mod tidy -e
+
+      - if: steps.latest.outputs.tag
+        name: Open pull request
+        id: cpr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: bump-hatchet/${{ steps.latest.outputs.tag }}
+          title: "chore: bump hatchet to ${{ steps.latest.outputs.tag }}"
+          commit-message: "chore: bump hatchet to ${{ steps.latest.outputs.tag }}"
+          reviewers: mnafees
+          body: |
+            Automated bump of `github.com/hatchet-dev/hatchet` to
+            [`${{ steps.latest.outputs.tag }}`](https://github.com/hatchet-dev/hatchet/tree/${{ steps.latest.outputs.tag }}).
+
+            - **Merge** to tag and release `${{ steps.latest.outputs.tag }}` of the sidecar.
+            - **Close without merging** to skip this version. It is never proposed again.
+
+      # pull requests opened with GITHUB_TOKEN do not trigger on.pull_request
+      # workflows, so CI is dispatched on the branch explicitly
+      - if: steps.cpr.outputs.pull-request-operation == 'created'
+        name: Run CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: bump-hatchet/${{ steps.latest.outputs.tag }}
+        run: gh workflow run ci.yml --ref "$BRANCH"
+
+  # runs when a bump lands on main. Tags pushed with GITHUB_TOKEN do not trigger
+  # on.push workflows, so the release is dispatched explicitly. Both steps are
+  # skipped when already done, so a failed run can be rerun
+  release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(awk '$1 == "github.com/hatchet-dev/hatchet" {print $2}' go.mod)
+          if ! printf '%s' "$tag" | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "go.mod is on '$tag', not a stable hatchet tag"
+            exit 0
+          fi
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            git tag "$tag"
+            git push origin "$tag"
+          fi
+          gh release view "$tag" >/dev/null 2>&1 || gh workflow run release.yml -f "tag=$tag"

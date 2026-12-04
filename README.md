@@ -46,6 +46,9 @@ engine. Each release ships `hatchet-embedded-sidecar` binaries for
 darwin/linux (signed and notarized on macOS), which the TypeScript and Python
 SDKs download on first use.
 
+A scheduled workflow opens a pull request for each new stable Hatchet tag.
+Merging it tags and publishes the matching release.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
