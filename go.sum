@@ -203,8 +203,8 @@ github.com/hashicorp/go-multierror v1.1.1 h1:H5DkEtf6CXdFp0N0Em5UCwQpXMWke8IA0+l
 github.com/hashicorp/go-multierror v1.1.1/go.mod h1:iw975J/qwKPdAO1clOe2L8331t/9/fmwbPZ6JB6eMoM=
 github.com/hashicorp/golang-lru/v2 v2.0.7 h1:a+bsQ5rvGLjzHuww6tVxozPZFVghXaHOwFs4luLUK2k=
 github.com/hashicorp/golang-lru/v2 v2.0.7/go.mod h1:QeFd9opnmA6QUJc5vARoKUSoFhyfM2/ZepoAG6RGpeM=
-github.com/hatchet-dev/hatchet v0.122.3 h1:J2Qb2NiUIxJ6GqV3SJQj6FlYOohUD7mkpJ4A9OsSKhM=
-github.com/hatchet-dev/hatchet v0.122.3/go.mod h1:EtOdn1ygK5DDeL7Z+8YqLCd/lc5+edXCZwTCNih5V4k=
+github.com/hatchet-dev/hatchet v0.123.0 h1:UGihZOAhg+I3T+wHK92/Y50cXRULK1hZS5h7YrwfYVk=
+github.com/hatchet-dev/hatchet v0.123.0/go.mod h1:EtOdn1ygK5DDeL7Z+8YqLCd/lc5+edXCZwTCNih5V4k=
 github.com/hatchet-dev/pgoutbox v0.4.3 h1:XMVlemeFd99J4xaz6I7kf8Hug2KZ1KS3IKpm8kcdzhQ=
 github.com/hatchet-dev/pgoutbox v0.4.3/go.mod h1:x7wEFajIrOJ+goWri49MjzlkdwLHMdr+dZkXjVCm9ho=
 github.com/hatchet-dev/timediff v0.0.4 h1:RfYX1ehoa/qxHKAGQBMAvmkPx+FRQfUV37tDy/G1pOY=
