@@ -64,9 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          oss=$(gh api 'repos/hatchet-dev/hatchet/releases?per_page=100' \
-            --jq '.[] | select(.draft or .prerelease | not) | .tag_name' \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          oss=$(gh api repos/hatchet-dev/hatchet/releases/latest --jq .tag_name)
           if [ "${GITHUB_TAG%%-*}" = "$oss" ]; then make_latest=true; else make_latest=false; fi
           echo "hatchet OSS latest is $oss, make_latest=$make_latest"
           echo "MAKE_LATEST=$make_latest" >> "$GITHUB_ENV"

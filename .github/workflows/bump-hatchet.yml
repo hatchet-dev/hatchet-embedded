@@ -31,9 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          oss=$(gh api 'repos/hatchet-dev/hatchet/releases?per_page=100' \
-            --jq '.[] | select(.draft or .prerelease | not) | .tag_name' \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          oss=$(gh api repos/hatchet-dev/hatchet/releases/latest --jq .tag_name)
           want=$(gh release list --json tagName --jq '.[].tagName' \
             | grep -E "^${oss}(-[0-9]+)?$" | sort -V | tail -1)
           have=$(gh release view --json tagName --jq .tagName || true)
