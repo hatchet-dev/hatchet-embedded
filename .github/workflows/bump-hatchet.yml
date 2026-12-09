@@ -105,11 +105,13 @@ jobs:
           BRANCH: bump-hatchet/${{ steps.latest.outputs.tag }}
         run: gh workflow run ci.yml --ref "$BRANCH"
 
-  # runs on every trigger, since a merge made with GITHUB_TOKEN does not trigger
-  # on.push. Tags pushed with GITHUB_TOKEN do not trigger on.push workflows
-  # either, so the release is dispatched explicitly. Both steps are skipped when
-  # already done, so a failed run can be rerun
+  # runs on push and on dispatch, since a merge made with GITHUB_TOKEN does not
+  # trigger on.push. Never on schedule, so a failing release is not retried
+  # every 15 minutes. Tags pushed with GITHUB_TOKEN do not trigger on.push
+  # workflows either, so the release is dispatched explicitly. Both steps are
+  # skipped when already done, so a failed run can be rerun
   release:
+    if: github.event_name != 'schedule' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
       group: bump-hatchet-release

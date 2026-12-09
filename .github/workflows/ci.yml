@@ -177,4 +177,4 @@ jobs:
           gh pr merge "$BRANCH" --squash --match-head-commit "$GITHUB_SHA"
           gh workflow run bump-hatchet.yml --ref main
       - if: failure() || contains(needs.*.result, 'failure')
-        run: gh pr comment "$BRANCH" --body "@mnafees this bump did not merge itself. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        run: gh pr comment "$BRANCH" --body "@mnafees this bump did not merge itself. Fix the branch, then merge by hand. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
