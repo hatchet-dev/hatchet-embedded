@@ -89,13 +89,12 @@ jobs:
           branch: bump-hatchet/${{ steps.latest.outputs.tag }}
           title: "chore: bump hatchet to ${{ steps.latest.outputs.tag }}"
           commit-message: "chore: bump hatchet to ${{ steps.latest.outputs.tag }}"
-          reviewers: mnafees
           body: |
             Automated bump of `github.com/hatchet-dev/hatchet` to
             [`${{ steps.latest.outputs.tag }}`](https://github.com/hatchet-dev/hatchet/tree/${{ steps.latest.outputs.tag }}).
 
-            - **Merge** to tag and release `${{ steps.latest.outputs.tag }}` of the sidecar.
-            - **Close without merging** to skip this version. It is never proposed again.
+            - Merges itself once CI passes, then tags and releases `${{ steps.latest.outputs.tag }}` of the sidecar.
+            - **Close before CI passes** to skip this version. It is never proposed again.
 
       # pull requests opened with GITHUB_TOKEN do not trigger on.pull_request
       # workflows, so CI is dispatched on the branch explicitly
@@ -106,12 +105,14 @@ jobs:
           BRANCH: bump-hatchet/${{ steps.latest.outputs.tag }}
         run: gh workflow run ci.yml --ref "$BRANCH"
 
-  # runs when a bump lands on main. Tags pushed with GITHUB_TOKEN do not trigger
-  # on.push workflows, so the release is dispatched explicitly. Both steps are
-  # skipped when already done, so a failed run can be rerun
+  # runs on every trigger, since a merge made with GITHUB_TOKEN does not trigger
+  # on.push. Tags pushed with GITHUB_TOKEN do not trigger on.push workflows
+  # either, so the release is dispatched explicitly. Both steps are skipped when
+  # already done, so a failed run can be rerun
   release:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    concurrency:
+      group: bump-hatchet-release
     permissions:
       contents: write
       actions: write

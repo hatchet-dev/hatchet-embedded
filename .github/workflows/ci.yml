@@ -156,3 +156,25 @@ jobs:
           timeout 300 pnpm start > out.log 2>&1 || (cat out.log && exit 1)
           cat out.log
           grep -q "Hello, embed!" out.log
+
+  # CI is dispatched on bump-hatchet branches by bump-hatchet.yml. A merge made
+  # with GITHUB_TOKEN does not trigger on.push, so the release is dispatched
+  automerge:
+    if: always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'bump-hatchet/')
+    needs: [lint, examples-go, examples-python, examples-python-release-download, examples-typescript]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - if: "!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped')"
+        run: |
+          gh pr merge "$BRANCH" --squash --match-head-commit "$GITHUB_SHA"
+          gh workflow run bump-hatchet.yml --ref main
+      - if: failure() || contains(needs.*.result, 'failure')
+        run: gh pr comment "$BRANCH" --body "@mnafees this bump did not merge itself. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
