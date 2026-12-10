@@ -5,7 +5,7 @@ go 1.26.10
 require (
 	github.com/fergusstrange/embedded-postgres v1.34.0
 	github.com/google/uuid v1.6.0
-	github.com/hatchet-dev/hatchet v0.124.4
+	github.com/hatchet-dev/hatchet v0.124.5
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/rs/zerolog v1.35.1
@@ -45,7 +45,6 @@ require (
 	github.com/daytonaio/daytona/libs/api-client-go v0.190.0 // indirect
 	github.com/daytonaio/daytona/libs/sdk-go v0.190.0 // indirect
 	github.com/daytonaio/daytona/libs/toolbox-api-client-go v0.190.0 // indirect
-	github.com/doyensec/safeurl v0.2.5 // indirect
 	github.com/exaring/otelpgx v0.13.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
